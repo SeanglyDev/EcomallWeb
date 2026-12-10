@@ -592,7 +592,16 @@ class OrderController extends Controller
 
         foreach($combined_order->orders as $order){
 
-            NotificationUtility::sendOrderPlacedNotification($order);
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($order) {
+                try {
+                    NotificationUtility::sendOrderPlacedNotification($order);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error('Order notification failed after checkout commit', [
+                        'order_id' => $order->id,
+                        'exception' => $e,
+                    ]);
+                }
+            });
 
         }
 

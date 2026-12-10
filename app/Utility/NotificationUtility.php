@@ -55,11 +55,12 @@ class NotificationUtility
 
     public static function sendNotification($order, $order_status)
     {        
-        if ($order->seller_id == \App\Models\User::where('user_type', 'admin')->first()->id) {
-            $users = User::findMany([$order->user->id, $order->seller_id]);
-        } else {
-            $users = User::findMany([$order->user->id, $order->seller_id, \App\Models\User::where('user_type', 'admin')->first()->id]);
+        $admin = User::where('user_type', 'admin')->first();
+        $recipientIds = [$order->user_id, $order->seller_id];
+        if ($admin && !in_array($admin->id, $recipientIds)) {
+            $recipientIds[] = $admin->id;
         }
+        $users = User::findMany(array_unique(array_filter($recipientIds)));
 
         $order_notification = array();
         $order_notification['order_id'] = $order->id;

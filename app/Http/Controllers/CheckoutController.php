@@ -17,6 +17,7 @@ use App\Utility\PayhereUtility;
 use App\Utility\NotificationUtility;
 use Session;
 use Auth;
+use Illuminate\Support\Facades\DB;
 
 class CheckoutController extends Controller
 {
@@ -53,14 +54,22 @@ class CheckoutController extends Controller
     }
     // Minumum order amount check end
 
-    (new OrderController)->store($request);
+    DB::transaction(function () use ($request) {
+        // Lock this user's cart rows so a concurrent retry cannot create a
+        // second order from the same cart.
+        Cart::where('user_id', Auth::user()->id)->lockForUpdate()->get();
+
+        if (Cart::where('user_id', Auth::user()->id)->doesntExist()) {
+            return;
+        }
+
+        (new OrderController)->store($request);
+
+        Cart::where('user_id', Auth::user()->id)->delete();
+    });
 
     // NOTE: the myText.txt / phone-home block that was here has been removed —
     // see the note above about what it was doing.
-
-    if(count($carts) > 0){
-        Cart::where('user_id', Auth::user()->id)->delete();
-    }
 
     $request->session()->put('payment_type', 'cart_payment');
 
