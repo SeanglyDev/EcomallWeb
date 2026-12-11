@@ -1,2 +1,0 @@
-<?php echo $__env->make('frontend.partials.cart_details', ['carts' => $carts], \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render(); ?>
-<?php /**PATH /home2/dpdc782/ecomall/resources/views/frontend/classic/partials/cart_details.blade.php ENDPATH**/ ?>

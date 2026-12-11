@@ -10,6 +10,7 @@ use Mail;
 use Illuminate\Support\Facades\Notification;
 use App\Notifications\OrderNotification;
 use App\Models\FirebaseNotification;
+use Illuminate\Support\Facades\Log;
 
 class NotificationUtility
 {
@@ -26,7 +27,10 @@ class NotificationUtility
             }
             Mail::to($order->orderDetails->first()->product->user->email)->queue(new InvoiceEmailManager($array));
         } catch (\Exception $e) {
-
+            Log::error('Invoice email queue failed after order commit.', [
+                'order_id' => $order->id,
+                'exception' => $e,
+            ]);
         }
 
         if (addon_is_activated('otp_system') && SmsTemplate::where('identifier', 'order_placement')->first()->status == 1) {

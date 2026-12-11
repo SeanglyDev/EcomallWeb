@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Log;
 use \App\Utility\NotificationUtility;
 use App\Models\CombinedOrder;
 use App\Http\Controllers\AffiliateController;
+use App\Jobs\SendOrderTelegramNotification;
 
 class OrderController extends Controller
 {
@@ -268,6 +269,17 @@ class OrderController extends Controller
         // turn a placed order into an error response.
         $orderIds = collect($orders)->pluck('id')->all();
         $paymentType = (string) $request->payment_type;
+
+        if ($paymentType === 'cash_on_delivery') {
+            try {
+                SendOrderTelegramNotification::dispatchAfterResponse($combined_order->id);
+            } catch (\Throwable $e) {
+                Log::error('Unable to dispatch Telegram COD order notification.', [
+                    'combined_order_id' => $combined_order->id,
+                    'exception' => $e,
+                ]);
+            }
+        }
 
         dispatch(function () use ($orderIds, $paymentType) {
             try {

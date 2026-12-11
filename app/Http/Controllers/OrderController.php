@@ -32,6 +32,12 @@ use App\Models\CombinedOrder;
 
 use App\Models\SmsTemplate;
 
+use App\Jobs\SendOrderTelegramNotification;
+
+use Illuminate\Support\Facades\Log;
+
+use Illuminate\Support\Facades\DB;
+
 use Auth;
 
 use Mail;
@@ -155,13 +161,7 @@ class OrderController extends Controller
             Auth::user()->can('view_all_orders')
 
         ) {
-
-            if (get_setting('vendor_system_activation') != 1) {
-
-                $orders = $orders->where('orders.seller_id', '=', $admin_user_id);
-
-            }
-
+            // Admin all-orders view includes orders from every seller.
         } else {
 
             abort(403);
@@ -322,6 +322,9 @@ class OrderController extends Controller
 
 
 
+        DB::beginTransaction();
+
+        try {
         $combined_order = new CombinedOrder;
 
         $combined_order->user_id = Auth::user()->id;
@@ -437,6 +440,8 @@ class OrderController extends Controller
                     flash(translate('The requested quantity is not available for ') . $product->getTranslation('name'))->warning();
 
                     $order->delete();
+
+                    DB::rollBack();
 
                     return redirect()->route('cart')->send();
 
@@ -590,6 +595,19 @@ class OrderController extends Controller
 
 
 
+        DB::commit();
+
+        if ($request->payment_option === 'cash_on_delivery') {
+            try {
+                SendOrderTelegramNotification::dispatchAfterResponse($combined_order->id);
+            } catch (\Throwable $e) {
+                Log::error('Unable to dispatch Telegram COD order notification.', [
+                    'combined_order_id' => $combined_order->id,
+                    'exception' => $e,
+                ]);
+            }
+        }
+
         foreach($combined_order->orders as $order){
 
             \Illuminate\Support\Facades\DB::afterCommit(function () use ($order) {
@@ -608,6 +626,13 @@ class OrderController extends Controller
 
 
         $request->session()->put('combined_order_id', $combined_order->id);
+
+        } catch (\Throwable $e) {
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+            throw $e;
+        }
 
     }
 
