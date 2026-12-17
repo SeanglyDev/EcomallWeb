@@ -741,31 +741,24 @@ class HomeController extends Controller
     public function variant_price(Request $request)
     {
         $product = Product::find($request->id);
-        $str = '';
-        $quantity = 0;
+        if (!$product) {
+            return array('price' => single_price(0), 'quantity' => 0, 'digital' => 0, 'variation' => '', 'variant_id' => null, 'max_limit' => 0, 'in_stock' => 0);
+        }
+        $str = \App\Utility\CartUtility::create_cart_variant($product, $request->all());
         $tax = 0;
         $max_limit = 0;
 
-        if ($request->has('color')) {
-            $str = $request['color'];
-        }
-
-        if (json_decode($product->choice_options) != null) {
-            foreach (json_decode($product->choice_options) as $key => $choice) {
-                if ($str != null) {
-                    $str .= '-' . str_replace(' ', '', $request['attribute_id_' . $choice->attribute_id]);
-                } else {
-                    $str .= str_replace(' ', '', $request['attribute_id_' . $choice->attribute_id]);
-                }
+        foreach (json_decode($product->choice_options) ?: [] as $choice) {
+            if (!$request->has('attribute_id_' . $choice->attribute_id)) {
+                return array('price' => single_price(0), 'quantity' => 0, 'digital' => $product->digital, 'variation' => '', 'variant_id' => null, 'max_limit' => 0, 'in_stock' => 0);
             }
         }
 
-        $product_stock = $product->stocks->where('variant', $str)->first();
-
-        if ($product_stock == null) {
-            $product_stock = $product->stocks->first();
-            $str = $product_stock ? $product_stock->variant : '';
+        if ($product->colors && count(json_decode($product->colors) ?: []) > 0 && !$request->has('color')) {
+            return array('price' => single_price(0), 'quantity' => 0, 'digital' => $product->digital, 'variation' => '', 'variant_id' => null, 'max_limit' => 0, 'in_stock' => 0);
         }
+
+        $product_stock = $product->stocks->where('variant', $str)->first();
 
         if ($product_stock == null) {
             return array(
@@ -773,6 +766,7 @@ class HomeController extends Controller
                 'quantity' => 0,
                 'digital' => $product->digital,
                 'variation' => $str,
+                'variant_id' => null,
                 'max_limit' => 0,
                 'in_stock' => 0
             );
@@ -838,9 +832,11 @@ class HomeController extends Controller
 
         return array(
             'price' => single_price($price * $request->quantity),
+            'unit_price' => single_price($price),
             'quantity' => $quantity,
             'digital' => $product->digital,
             'variation' => $str,
+            'variant_id' => $product_stock->id,
             'max_limit' => $max_limit,
             'in_stock' => $in_stock
         );

@@ -431,6 +431,7 @@
     <script src="{{ static_asset('assets/js/vendors.js') }}"></script>
 
     <script src="{{ static_asset('assets/js/aiz-core.js?v=') }}{{ rand(1000, 9999) }}"></script>
+    <script src="{{ static_asset('assets/js/product-variants.js') }}"></script>
 
 
 	<script src="https://checkout.payway.com.kh/plugins/checkout2-0.js" defer></script>
@@ -979,15 +980,13 @@
 
                 $('#addToCart-modal-body').html(data);
 
+                if (window.initProductVariantForm) window.initProductVariantForm($('#addToCart-modal-body .js-variant-form'));
+
                 AIZ.plugins.slickCarousel();
 
                 AIZ.plugins.zoom();
 
                 AIZ.extra.plusMinus();
-
-                filterAvailableOptions();
-
-                getVariantPrice();
 
             }).fail(function(){
                 $('.c-preloader').hide();
@@ -999,210 +998,26 @@
 
 
 
-        $('#option-choice-form').on('change', 'input:radio[name="color"], input:radio[name^="attribute_id_"]', function(){
-
-            filterAvailableOptions($(this).attr('name'));
-
-            getVariantPrice();
-
-        });
+        // Product variant controls are shared by the detail page and quick-view modal.
 
 
 
-        // Only the LAST attribute group (e.g. "SIZE") is filtered dynamically, based on
-        // whichever earlier group (e.g. "SN HDPE") the user just picked. Earlier groups are
-        // never hidden/shown based on a later group's selection, so switching sizes never
-        // makes SN4/SN8 disappear.
-        function filterAvailableOptions(changedGroupName){
-
-            var $form = $('#option-choice-form');
-
-            var stockMapRaw = $form.data('stock-map');
-
-            if(!stockMapRaw){
-                return;
-            }
-
-            // Ordered list of radio group names: color (if present) first, then attribute_id_* groups in DOM order
-            var groupNames = [];
-            $form.find('input:radio').each(function(){
-                var name = $(this).attr('name');
-                if(name && groupNames.indexOf(name) === -1 && (name === 'color' || name.indexOf('attribute_id_') === 0)){
-                    groupNames.push(name);
-                }
-            });
-            groupNames.sort(function(a, b){
-                if(a === 'color') return -1;
-                if(b === 'color') return 1;
-                return 0;
-            });
-
-            if(groupNames.length < 2){
-                return; // nothing to cross-filter against
-            }
-
-            // Only ever filter the last group in the chain; every earlier group stays as-is.
-            var targetName = groupNames[groupNames.length - 1];
-            if(changedGroupName === targetName){
-                return;
-            }
-
-            var otherSegments = groupNames.slice(0, -1).map(function(name){
-                var $checked = $form.find('input:radio[name="' + name + '"]:checked');
-                var val = $checked.length ? $checked.val() : $form.find('input:radio[name="' + name + '"]').first().val();
-                return (val || '').replace(/\s+/g, '');
-            });
-
-            var $targetInputs = $form.find('input:radio[name="' + targetName + '"]');
-
-            $targetInputs.each(function(){
-                var $input = $(this);
-                var candidateValue = $input.val().replace(/\s+/g, '');
-                var qty = stockMapRaw[otherSegments.concat([candidateValue]).join('-')];
-                var available = !!qty && parseInt(qty) > 0;
-
-                $input.closest('label').toggleClass('d-none', !available);
-            });
-
-            // If the currently checked size became unavailable, switch to the first available one
-            var $checked = $targetInputs.filter(':checked');
-            var checkedHidden = $checked.length && $checked.closest('label').hasClass('d-none');
-            if(!$checked.length || checkedHidden){
-                var $firstAvailable = $targetInputs.filter(function(){
-                    return !$(this).closest('label').hasClass('d-none');
-                }).first();
-                if($firstAvailable.length){
-                    $firstAvailable.prop('checked', true);
-                }
-            }
+        function activeVariantForm(){
+            var $visibleModalForm = $('#addToCart:visible .js-variant-form');
+            return $visibleModalForm.length ? $visibleModalForm : $('.ec-detail-panel .js-variant-form').first();
         }
 
-
-
-        if($('#option-choice-form').length){
-            filterAvailableOptions();
+        function syncVariantOptions($form){
+            if(window.syncProductVariantOptions) window.syncProductVariantOptions($form);
         }
 
-
-
-        function getVariantPrice(){
-
-            if($('#option-choice-form input[name=quantity]').val() > 0 && checkAddToCartValidity()){
-
-                $.ajax({
-
-                    type:"POST",
-
-                    url: '{{ route('products.variant_price') }}',
-
-                    data: $('#option-choice-form').serializeArray(),
-
-                    success: function(data){
-
-                        $('.product-gallery-thumb .carousel-box').each(function (i) {
-
-                            if($(this).data('variation') && data.variation == $(this).data('variation')){
-
-                                $('.product-gallery-thumb').slick('slickGoTo', i);
-
-                            }
-
-                        })
-
-
-
-                        $('#option-choice-form #chosen_price_div').removeClass('d-none');
-
-                        $('#option-choice-form #chosen_price_div #chosen_price').html(data.price);
-
-                        $('#available-quantity').html(data.quantity);
-
-                        $('.input-number').prop('max', data.max_limit);
-
-                        if(parseInt(data.in_stock) == 0 && data.digital  == 0){
-
-                           $('.buy-now').addClass('d-none');
-
-                           $('.add-to-cart').addClass('d-none');
-
-                           $('.buy-now').prop('disabled', true);
-
-                           $('.add-to-cart').prop('disabled', true);
-
-                           $('.input-number').prop('readonly', true);
-
-                           $('.aiz-plus-minus button[data-type=plus]').prop('disabled', true);
-
-                           $('.out-of-stock').removeClass('d-none');
-
-                        }
-
-                        else{
-
-                           $('.buy-now').removeClass('d-none');
-
-                           $('.add-to-cart').removeClass('d-none');
-
-                           $('.buy-now').prop('disabled', false);
-
-                           $('.add-to-cart').prop('disabled', false);
-
-                           $('.input-number').prop('readonly', false);
-
-                           $('.aiz-plus-minus button[data-type=plus]').prop('disabled', false);
-
-                           $('.out-of-stock').addClass('d-none');
-
-                        }
-
-
-
-                        AIZ.extra.plusMinus();
-
-                    }
-
-                });
-
-            }
-
+        function updateVariantPrice($form){
+            if(window.updateProductVariantPrice) window.updateProductVariantPrice($form);
         }
 
-
-
-        function checkAddToCartValidity(){
-
-            var names = {};
-
-            $('#option-choice-form input:radio').each(function() { // find unique names
-
-                names[$(this).attr('name')] = true;
-
-            });
-
-            var count = 0;
-
-            $.each(names, function() { // then count them
-
-                count++;
-
-            });
-
-
-
-            if($('#option-choice-form input:radio:checked').length == count){
-
-                return true;
-
-            }
-
-
-
-            return false;
-
-        }
-
-
-
+        function getVariantPrice(){ updateVariantPrice(activeVariantForm()); }
+        function checkAddToCartValidity(){ return window.variantFormIsValid ? window.variantFormIsValid(activeVariantForm()) : false; }
+        window.addEventListener('variant-options-required', function(){ AIZ.plugins.notify('warning', "{{ translate('Please choose all the options') }}"); });
         function addToCart(){
 
             @if (!Auth::check())
@@ -1235,7 +1050,7 @@
 
                     url: '{{ route('cart.addToCart', [], false) }}',
 
-                    data: $('#option-choice-form').serializeArray(),
+                    data: variantFormData(activeVariantForm()),
 
                     success: function(data){
 
@@ -1246,8 +1061,6 @@
                        $('#modal-size').removeClass('modal-lg');
 
                        $('#addToCart-modal-body').html(data.modal_view);
-
-                       AIZ.extra.plusMinus();
 
                        AIZ.plugins.slickCarousel();
 
@@ -1300,7 +1113,7 @@
 
                     url: '{{ route('cart.addToCart', [], false) }}',
 
-                    data: $('#option-choice-form').serializeArray(),
+                    data: variantFormData(activeVariantForm()),
 
                     success: function(data){
 
@@ -1702,4 +1515,5 @@
 </body>
 
 </html>
+
 

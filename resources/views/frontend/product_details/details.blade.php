@@ -627,7 +627,7 @@
 
 .ec-buy-form .aiz-plus-minus {
     width: 142px !important;
-    overflow: hidden;
+    overflow: visible;
     border: 1px solid var(--ec-border);
     border-radius: 10px;
     background: #fff;
@@ -1110,7 +1110,9 @@
 
             <!-- Without Wholesale -->
 
-            @if (home_price($detailedProduct) != home_discounted_price($detailedProduct))
+            @if ($detailedProduct->variant_product)
+                @include('frontend.partials.product_variant_price_range', ['product' => $detailedProduct, 'rangeRowClass' => 'row no-gutters mb-3', 'rangeLabelClass' => 'col-sm-2 text-secondary fs-14 fw-400', 'rangeValueClass' => 'col-sm-10', 'rangePriceClass' => 'fs-16 fw-700 text-primary'])
+            @elseif (home_price($detailedProduct) != home_discounted_price($detailedProduct))
 
                 <div class="row no-gutters mb-3">
 
@@ -1322,7 +1324,7 @@
 
     @if ($detailedProduct->auction_product != 1)
 
-        <form id="option-choice-form" class="ec-buy-form" data-stock-map="{{ $detailedProduct->stocks->pluck('qty', 'variant')->toJson() }}">
+        <form class="option-choice-form ec-buy-form js-variant-form" data-stock-map="{{ $detailedProduct->stocks->pluck('qty', 'variant')->toJson() }}" data-variant-url="{{ route('products.variant_price', [], false) }}">
 
             @csrf
 
@@ -1339,135 +1341,7 @@
                     $is_out_of_stock = $qty < $detailedProduct->min_qty;
                 @endphp
 
-                <!-- Choice Options -->
-
-                @php
-                    $stock_variants = $detailedProduct->stocks->pluck('qty', 'variant');
-                    $value_has_stock = function ($value) use ($stock_variants) {
-                        $token = str_replace(' ', '', $value);
-                        foreach ($stock_variants as $variant => $qty) {
-                            $segments = explode('-', $variant);
-                            if (in_array($token, $segments, true) && $qty > 0) {
-                                return true;
-                            }
-                        }
-                        return false;
-                    };
-                @endphp
-
-                @if ($detailedProduct->choice_options != null)
-
-                    @foreach (json_decode($detailedProduct->choice_options) as $key => $choice)
-
-                        <div class="row no-gutters mb-3">
-
-                            <div class="col-sm-2">
-
-                                <div class="text-secondary fs-14 fw-400 mt-2 ">
-
-                                    {{ translate(get_single_attribute_name($choice->attribute_id)) }}
-
-                                </div>
-
-                            </div>
-
-                            <div class="col-sm-10">
-
-                                <div class="aiz-radio-inline">
-
-                                    @php $first_checked = false; @endphp
-
-                                    @foreach ($choice->values as $key => $value)
-
-                                        @continue(!$value_has_stock($value))
-
-                                        <label class="aiz-megabox pl-0 mr-2 mb-1">
-
-                                            <input type="radio" name="attribute_id_{{ $choice->attribute_id }}"
-
-                                                value="{{ $value }}"
-
-                                                @if (!$first_checked) checked @php $first_checked = true; @endphp @endif>
-
-                                            <span
-
-                                                class="aiz-megabox-elem rounded-0 d-flex align-items-center justify-content-center py-1 px-3">
-
-                                                {{ $value }}
-
-                                            </span>
-
-                                        </label>
-
-                                    @endforeach
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    @endforeach
-
-                @endif
-
-
-
-                <!-- Color Options -->
-
-                @if ($detailedProduct->colors != null && count(json_decode($detailedProduct->colors)) > 0)
-
-                    <div class="row no-gutters mb-3">
-
-                        <div class="col-sm-2">
-
-                            <div class="text-secondary fs-14 fw-400 mt-2">{{ translate('Color') }}</div>
-
-                        </div>
-
-                        <div class="col-sm-10">
-
-                            <div class="aiz-radio-inline">
-
-                                @php $first_color_checked = false; @endphp
-
-                                @foreach (json_decode($detailedProduct->colors) as $key => $color)
-
-                                    @php $color_name = get_single_color_name($color); @endphp
-
-                                    @continue(!$value_has_stock($color_name))
-
-                                    <label class="aiz-megabox pl-0 mr-2 mb-0" data-toggle="tooltip"
-
-                                        data-title="{{ $color_name }}">
-
-                                        <input type="radio" name="color"
-
-                                            value="{{ $color_name }}"
-
-                                            @if (!$first_color_checked) checked @php $first_color_checked = true; @endphp @endif>
-
-                                        <span
-
-                                            class="aiz-megabox-elem rounded-0 d-flex align-items-center justify-content-center p-1">
-
-                                            <span class="size-25px d-inline-block rounded"
-
-                                                style="background: {{ $color }};"></span>
-
-                                        </span>
-
-                                    </label>
-
-                                @endforeach
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                @endif
+                @include('frontend.partials.product_variant_options', ['product' => $detailedProduct, 'variantOptionsClass' => 'row no-gutters mb-3', 'variantLabelClass' => 'col-sm-2 text-secondary fs-14 fw-400 mt-2', 'variantValuesClass' => 'col-sm-10'])
 
 
 
@@ -1529,13 +1403,13 @@
 
                                 @if ($detailedProduct->stock_visibility_state == 'quantity')
 
-                                    (<span id="available-quantity">{{ $qty }}</span>
+                                    (<span class="available-quantity">{{ $qty }}</span>
 
                                     {{ translate('available') }})
 
                                 @elseif($detailedProduct->stock_visibility_state == 'text' && $qty >= 1)
 
-                                    (<span id="available-quantity">{{ translate('In Stock') }}</span>)
+                                    (<span class="available-quantity">{{ translate('In Stock') }}</span>)
 
                                 @endif
 
@@ -1559,7 +1433,7 @@
 
             <!-- Total Price -->
 
-            <div class="row no-gutters pb-2 d-none" id="chosen_price_div">
+            <div class="row no-gutters pb-2 d-none chosen-price-div">
 
                 <div class="col-sm-2">
 
@@ -1571,7 +1445,7 @@
 
                     <div class="product-price">
 
-                        <strong id="chosen_price" class="fs-20 fw-700" style="color:#3c9bd3">
+                        <strong class="chosen-price fs-20 fw-700" style="color:#3c9bd3">
 
 
 

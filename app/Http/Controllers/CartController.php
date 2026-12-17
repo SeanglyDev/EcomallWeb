@@ -71,7 +71,11 @@ class CartController extends Controller
             );
         }
         
-        $quantity = $request['quantity'];
+        $quantity = (int) $request->input('quantity', 0);
+
+        if (!$product || $quantity < 1) {
+            return response()->json(['status' => 0, 'message' => translate('Please select valid product options.')], 422);
+        }
 
         if ($quantity < $product->min_qty) {
             return array(
@@ -85,9 +89,13 @@ class CartController extends Controller
         //check the color enabled or disabled for the product
         $str = CartUtility::create_cart_variant($product, $request->all());
         $product_stock = $product->stocks->where('variant', $str)->first();
+        if ($request->filled('variant_id') && (!$product_stock || (int) $request->variant_id !== (int) $product_stock->id)) {
+            $product_stock = null;
+        }
 
-        if ($product_stock == null) {
+        if ($product_stock == null && count(json_decode($product->choice_options ?? '[]') ?: []) === 0 && empty($product->colors)) {
             $product_stock = $product->stocks->first();
+            $str = $product_stock ? $product_stock->variant : '';
         }
 
         if ($product_stock == null || ($product->digital == 0 && $product_stock->qty < $quantity)) {
@@ -114,7 +122,7 @@ class CartController extends Controller
                     'nav_cart_view' => view('frontend.'.get_setting('homepage_select').'.partials.cart')->render(),
                 );
             }
-            if ($product_stock->qty < $cart->quantity + $request['quantity']) {
+            if ($product_stock->qty < $cart->quantity + $quantity) {
                 return array(
                     'status' => 0,
                     'cart_count' => $this->cartQuantityCount($carts),
@@ -122,10 +130,10 @@ class CartController extends Controller
                     'nav_cart_view' => view('frontend.'.get_setting('homepage_select').'.partials.cart')->render(),
                 );
             }
-            $quantity = $cart->quantity + $request['quantity'];
+            $quantity = $cart->quantity + $quantity;
         }
 
-        $price = CartUtility::get_price($product, $product_stock, $request->quantity);
+        $price = CartUtility::get_price($product, $product_stock, $quantity);
         $tax = CartUtility::tax_calculation($product, $price);
         
         CartUtility::save_cart_data($cart, $product, $price, $tax, $quantity);

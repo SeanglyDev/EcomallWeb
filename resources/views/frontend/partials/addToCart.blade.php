@@ -391,6 +391,9 @@
                 </h2>
 
                 <!-- Product Price & Club Point -->
+                @if ($product->variant_product)
+                    @include('frontend.partials.product_variant_price_range', ['product' => $product, 'rangeRowClass' => 'ec-cart-row row no-gutters mt-3', 'rangeLabelClass' => 'col-3 ec-cart-label text-secondary fs-14 fw-400', 'rangeValueClass' => 'col-9', 'rangePriceClass' => 'ec-cart-price fs-16 fw-700 text-primary'])
+                @else
                 @if(home_price($product) != home_discounted_price($product))
                     <div class="ec-cart-row row no-gutters mt-3">
                         <div class="col-3">
@@ -447,79 +450,25 @@
                         </div>
                     </div>
                 @endif
+                @endif
 
                 @php
                     $qty = 0;
-                    foreach ($product->stocks as $key => $stock) {
+                    foreach ($product->stocks as $stock) {
                         $qty += $stock->qty;
                     }
                     $is_out_of_stock = $product->digital != 1 && $qty < $product->min_qty;
+                    $choice_options = json_decode($product->choice_options ?? '[]') ?: [];
+                    $selected_stock = $product->stocks->first();
                 @endphp
 
                 <!-- Product Choice options form -->
-                <form id="option-choice-form" class="ec-cart-form">
+                <form class="option-choice-form ec-cart-form js-variant-form" data-stock-map="{{ $product->stocks->pluck('qty', 'variant')->toJson() }}" data-variant-url="{{ route('products.variant_price', [], false) }}">
                     @csrf
                     <input type="hidden" name="id" value="{{ $product->id }}">
                     
                     @if($product->digital !=1)
-                        @php
-                            $choice_options = json_decode($product->choice_options ?? '[]') ?: [];
-                        @endphp
-                        <!-- Product Choice options -->
-                        @if (count($choice_options) > 0)
-                            @foreach ($choice_options as $key => $choice)
-
-                                <div class="ec-cart-row row no-gutters mt-3">
-                                    <div class="col-3">
-                                        <div class="ec-cart-label text-secondary fs-14 fw-400 mt-2 ">{{ $choice->attribute_id ? translate(get_single_attribute_name($choice->attribute_id)) : translate('Option') }}</div>
-                                    </div>
-                                    <div class="col-9">
-                                        <div class="aiz-radio-inline">
-                                            @foreach ($choice->values as $key => $value)
-                                            <label class="aiz-megabox pl-0 mr-2 mb-0">
-                                                <input
-                                                    type="radio"
-                                                    name="attribute_id_{{ $choice->attribute_id ?? $key }}"
-                                                    value="{{ $value }}"
-                                                    @if($key == 0) checked @endif
-                                                >
-                                                <span class="aiz-megabox-elem rounded-0 d-flex align-items-center justify-content-center py-1 px-3">
-                                                    {{ $value }}
-                                                </span>
-                                            </label>
-                                            @endforeach
-                                        </div>
-                                    </div>
-                                </div>
-
-                            @endforeach
-                        @endif
-
-                        <!-- Color -->
-                        @if ($product->colors && count(json_decode($product->colors)) > 0)
-                            <div class="ec-cart-row row no-gutters mt-3">
-                                <div class="col-3">
-                                    <div class="ec-cart-label text-secondary fs-14 fw-400 mt-2">{{ translate('Color')}}</div>
-                                </div>
-                                <div class="col-9">
-                                    <div class="aiz-radio-inline">
-                                        @foreach (json_decode($product->colors) as $key => $color)
-                                        <label class="aiz-megabox pl-0 mr-2 mb-0" data-toggle="tooltip" data-title="{{ get_single_color_name($color) }}">
-                                            <input
-                                                type="radio"
-                                                name="color"
-                                                value="{{ get_single_color_name($color) }}"
-                                                @if($key == 0) checked @endif
-                                            >
-                                            <span class="aiz-megabox-elem rounded-0 d-flex align-items-center justify-content-center p-1">
-                                                <span class="size-25px d-inline-block rounded" style="background: {{ $color }};"></span>
-                                            </span>
-                                        </label>
-                                        @endforeach
-                                    </div>
-                                </div>
-                            </div>
-                        @endif
+                        @include('frontend.partials.product_variant_options', ['product' => $product, 'variantOptionsClass' => 'ec-cart-row row no-gutters mt-3', 'variantLabelClass' => 'col-3 ec-cart-label text-secondary fs-14 fw-400 mt-2', 'variantValuesClass' => 'col-9'])
 
                         <!-- Quantity -->
                         <div class="ec-cart-row row no-gutters mt-3">
@@ -539,9 +488,9 @@
                                     </div>
                                     <div class="avialable-amount opacity-60">
                                         @if($product->stock_visibility_state == 'quantity')
-                                        (<span id="available-quantity">{{ $qty }}</span> {{ translate('available')}})
-                                        @elseif($product->stock_visibility_state == 'text' && $qty >= 1)
-                                            (<span id="available-quantity">{{ translate('In Stock') }}</span>)
+                                        (<span class="available-quantity">{{ $selected_stock->qty ?? 0 }}</span> {{ translate('available')}})
+                                        @elseif($product->stock_visibility_state == 'text' && ($selected_stock->qty ?? 0) >= 1)
+                                            (<span class="available-quantity">{{ translate('In Stock') }}</span>)
                                         @endif
                                     </div>
                                 </div>
@@ -553,13 +502,13 @@
                     @endif
                     
                     <!-- Total Price -->
-                    <div class="ec-cart-row row no-gutters mt-3 pb-3 d-none" id="chosen_price_div">
+                    <div class="ec-cart-row row no-gutters mt-3 pb-3 d-none chosen-price-div">
                         <div class="col-3">
                             <div class="ec-cart-label text-secondary fs-14 fw-400 mt-1">{{ translate('Total Price')}}</div>
                         </div>
                         <div class="col-9">
                             <div class="product-price">
-                                <strong id="chosen_price" class="fs-20 fw-700 text-primary">
+                                <strong class="chosen-price fs-20 fw-700 text-primary">
 
                                 </strong>
                             </div>
@@ -598,8 +547,4 @@
     </div>
 </div>
 
-<script type="text/javascript">
-    $('#option-choice-form input').on('change', function () {
-        getVariantPrice();
-    });
-</script>
+
