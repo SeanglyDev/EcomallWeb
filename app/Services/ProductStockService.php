@@ -48,19 +48,22 @@ class ProductStockService
 
                 $str = ProductUtility::get_combination_string($combination, $collection);
 
+                // PHP converts spaces and dots in incoming form field names to underscores.
+                $fieldKey = str_replace(['.', ' '], '_', $str);
+
                 $product_stock = new ProductStock();
 
                 $product_stock->product_id = $product->id;
 
                 $product_stock->variant = $str;
 
-                $product_stock->price = request()['price_' . str_replace('.', '_', $str)];
+                $product_stock->price = request()['price_' . $fieldKey] ?? null;
 
-                $product_stock->sku = request()['sku_' . str_replace('.', '_', $str)];
+                $product_stock->sku = request()['sku_' . $fieldKey] ?? null;
 
-                $product_stock->qty = request()['qty_' . str_replace('.', '_', $str)];
+                $product_stock->qty = request()['qty_' . $fieldKey] ?? null;
 
-                $product_stock->image = request()['img_' . str_replace('.', '_', $str)];
+                $product_stock->image = request()['img_' . $fieldKey] ?? null;
 
                 $product_stock->save();
 

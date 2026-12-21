@@ -946,6 +946,8 @@
 
     <!-- For auction product -->
 
+
+
     @if ($detailedProduct->auction_product)
 
         <div class="row no-gutters mb-3">
@@ -1471,6 +1473,22 @@
 
 
 
+    @if ($detailedProduct->auction_product != 1 && count(json_decode($detailedProduct->colors ?? '[]') ?: []))
+        <div class="product-selection-summary" id="product-selection-summary-{{ $detailedProduct->id }}" aria-live="polite">
+            <div class="product-selection-summary__title">{{ translate('Your selection') }}</div>
+            <div class="product-selection-summary__body">
+                <span class="product-selection-summary__choices">
+                    <span class="selection-capacity">-</span>
+                    <span class="selection-divider"> &middot; </span>
+                    <span class="selection-color-dot d-none"></span>
+                    <span class="selection-color-name product-selection-summary__warning">{{ translate('Color not chosen') }}</span>
+                    <span class="selection-divider"> &middot; </span>
+                    {{ translate('Qty') }} <span class="selection-quantity">1</span>
+                </span>
+                <span class="selection-total text-primary">-</span>
+            </div>
+        </div>
+    @endif
     @if ($detailedProduct->auction_product)
 
         @php
@@ -1543,7 +1561,7 @@
 
                         class="btn bg-warning mr-2 add-to-cart fw-600 min-w-150px rounded-0 text-white ec-btn-cart @if ($is_out_of_stock) d-none @endif"
 
-                        @if (Auth::check()) onclick="addToCart()" @else onclick="showLoginModal()" @endif>
+                        onclick="addToCart()">
 
                         <i class="las la-shopping-bag"></i> {{ translate('Add to cart') }}
 
@@ -1551,7 +1569,7 @@
 
                     <button type="button" class="btn bg-danger text-white buy-now fw-600 add-to-cart min-w-150px rounded-0 ec-btn-buy @if ($is_out_of_stock) d-none @endif"
 
-                        @if (Auth::check()) onclick="buyNow()" @else onclick="showLoginModal()" @endif>
+                        onclick="buyNow()">
 
                         <i class="la la-shopping-cart"></i> {{ translate('Buy Now') }}
 
@@ -1571,7 +1589,7 @@
 
                     class="btn btn-secondary-base mr-2 add-to-cart fw-600 min-w-150px rounded-0 text-white ec-btn-cart"
 
-                    @if (Auth::check()) onclick="addToCart()" @else onclick="showLoginModal()" @endif>
+                    onclick="addToCart()">
 
                     <i class="las la-shopping-bag"></i> {{ translate('Add to cart') }}
 
@@ -1579,7 +1597,7 @@
 
                 <button type="button" class="btn btn-primary buy-now fw-600 add-to-cart min-w-150px rounded-0 ec-btn-buy"
 
-                    @if (Auth::check()) onclick="buyNow()" @else onclick="showLoginModal()" @endif>
+                    onclick="buyNow()">
 
                     <i class="la la-shopping-cart"></i> {{ translate('Buy Now') }}
 

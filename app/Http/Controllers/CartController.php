@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\Cart;
+use App\Models\Color;
 use Auth;
 use App\Utility\CartUtility;
 use Session;
@@ -45,8 +46,19 @@ class CartController extends Controller
 
     public function showCartModal(Request $request)
     {
-        $product = Product::find($request->id);
-        return view('frontend.'.get_setting('homepage_select').'.partials.addToCart', compact('product'));
+        $product = Product::find($request->input('id'));
+        if (!$product) {
+            return response()->json([
+                'message' => translate('The selected product could not be found.'),
+            ], 404);
+        }
+
+        $view = 'frontend.' . get_setting('homepage_select') . '.partials.addToCart';
+        if (!view()->exists($view)) {
+            $view = 'frontend.partials.addToCart';
+        }
+
+        return view($view, compact('product'));
     }
 
     public function showCartModalAuction(Request $request)
@@ -61,6 +73,10 @@ class CartController extends Controller
         $check_auction_in_cart = CartUtility::check_auction_in_cart($carts);
         $product = Product::find($request->id);
         $carts = array();
+
+        if (!$product) {
+            return response()->json(['status' => 0, 'message' => translate('Please select a valid product.')], 422);
+        }
         
         if($check_auction_in_cart && $product->auction_product == 0) {
             return array(
@@ -75,6 +91,18 @@ class CartController extends Controller
 
         if (!$product || $quantity < 1) {
             return response()->json(['status' => 0, 'message' => translate('Please select valid product options.')], 422);
+        }
+
+        $productColorCodes = json_decode($product->colors ?? '[]', true) ?: [];
+        $selectedColor = null;
+        if (count($productColorCodes)) {
+            $selectedColor = Color::find($request->input('color_id'));
+            if (!$selectedColor || !in_array($selectedColor->code, $productColorCodes, true) || $request->input('color') !== $selectedColor->name) {
+                return response()->json([
+                    'status' => 0,
+                    'message' => translate('Please choose a color before adding to cart.'),
+                ], 422);
+            }
         }
 
         if ($quantity < $product->min_qty) {
@@ -109,6 +137,7 @@ class CartController extends Controller
 
         $cart = Cart::firstOrNew([
             'variation' => $str,
+            'color_id' => $selectedColor ? $selectedColor->id : null,
             'user_id' => auth()->user()->id,
             'product_id' => $request['id']
         ]);

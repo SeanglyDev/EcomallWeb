@@ -428,10 +428,11 @@
 
     <!-- SCRIPTS -->
 
+    {{-- vendors.js provides jQuery; keep it before scripts that use jQuery. --}}
     <script src="{{ static_asset('assets/js/vendors.js') }}"></script>
-
     <script src="{{ static_asset('assets/js/aiz-core.js?v=') }}{{ rand(1000, 9999) }}"></script>
-    <script src="{{ static_asset('assets/js/product-variants.js') }}"></script>
+    <script>window.VARIANT_PRICE_URL = "{{ route('products.variant_price', [], false) }}";</script>
+    <script src="{{ static_asset('assets/js/product-variants.js') }}?v={{ filemtime(public_path('assets/js/product-variants.js')) }}"></script>
 
 
 	<script src="https://checkout.payway.com.kh/plugins/checkout2-0.js" defer></script>
@@ -1016,29 +1017,34 @@
         }
 
         function getVariantPrice(){ updateVariantPrice(activeVariantForm()); }
-        function checkAddToCartValidity(){ return window.variantFormIsValid ? window.variantFormIsValid(activeVariantForm()) : false; }
+        window.variantColorRequiredShown = false;
+        function checkAddToCartValidity(){ window.variantColorRequiredShown = false; return window.variantFormIsValid ? window.variantFormIsValid(activeVariantForm()) : false; }
         window.addEventListener('variant-options-required', function(){ AIZ.plugins.notify('warning', "{{ translate('Please choose all the options') }}"); });
+        window.addEventListener('variant-color-required', function(event){
+            window.variantColorRequiredShown = true;
+            var area = event.detail && event.detail.form ? event.detail.form.querySelector('.product-color-selector') : null;
+            if (area) {
+                area.classList.remove('has-warning');
+                void area.offsetWidth;
+                area.classList.add('has-warning');
+                var error = area.querySelector('.product-color-error');
+                if (error) error.classList.remove('d-none');
+                area.scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center'});
+            }
+            AIZ.plugins.notify('warning', "{{ translate('Please choose a color before adding to cart.') }}");
+        });
         function addToCart(){
-
-            @if (!Auth::check())
-
-                showLoginModal();
-
-                return false;
-
-            @endif
-
-            @if (Auth::check() && Auth::user()->user_type != 'customer')
-
-                AIZ.plugins.notify('warning', "{{ translate('Please Login as a customer to add products to the Cart.') }}");
-
-                return false;
-
-            @endif
-
-
-
             if(checkAddToCartValidity()) {
+
+                @if (!Auth::check())
+                    showLoginModal();
+                    return false;
+                @endif
+
+                @if (Auth::check() && Auth::user()->user_type != 'customer')
+                    AIZ.plugins.notify('warning', "{{ translate('Please Login as a customer to add products to the Cart.') }}");
+                    return false;
+                @endif
 
                 $('#addToCart').modal('show');
 
@@ -1067,10 +1073,11 @@
                        updateNavCart(data.nav_cart_view,data.cart_count);
 
                     },
-                    error: function(){
+                    error: function(xhr){
                        $('.c-preloader').hide();
                        $('#addToCart').modal('hide');
-                       AIZ.plugins.notify('danger', "{{ translate('Something went wrong') }}");
+                       var message = xhr.responseJSON && xhr.responseJSON.message;
+                       AIZ.plugins.notify('danger', Array.isArray(message) ? message.join(', ') : (message || "{{ translate('Something went wrong') }}"));
                     }
 
                 });
@@ -1079,7 +1086,7 @@
 
             else{
 
-                AIZ.plugins.notify('warning', "{{ translate('Please choose all the options') }}");
+                if (!window.variantColorRequiredShown) AIZ.plugins.notify('warning', "{{ translate('Please choose all the options') }}");
 
             }
 
@@ -1088,18 +1095,17 @@
 
 
         function buyNow(){
-
-            @if (Auth::check() && Auth::user()->user_type != 'customer')
-
-                AIZ.plugins.notify('warning', "{{ translate('Please Login as a customer to add products to the Cart.') }}");
-
-                return false;
-
-            @endif
-
-
-
             if(checkAddToCartValidity()) {
+
+                @if (Auth::check() && Auth::user()->user_type != 'customer')
+                    AIZ.plugins.notify('warning', "{{ translate('Please Login as a customer to add products to the Cart.') }}");
+                    return false;
+                @endif
+
+                @if (!Auth::check())
+                    showLoginModal();
+                    return false;
+                @endif
 
                 $('#addToCart-modal-body').html(null);
 
@@ -1140,10 +1146,11 @@
                         }
 
                     },
-                    error: function(){
+                    error: function(xhr){
                         $('.c-preloader').hide();
                         $('#addToCart').modal('hide');
-                        AIZ.plugins.notify('danger', "{{ translate('Something went wrong') }}");
+                        var message = xhr.responseJSON && xhr.responseJSON.message;
+                        AIZ.plugins.notify('danger', Array.isArray(message) ? message.join(', ') : (message || "{{ translate('Something went wrong') }}"));
                     }
 
                });
@@ -1152,7 +1159,7 @@
 
             else{
 
-                AIZ.plugins.notify('warning', "{{ translate('Please choose all the options') }}");
+                if (!window.variantColorRequiredShown) AIZ.plugins.notify('warning', "{{ translate('Please choose all the options') }}");
 
             }
 

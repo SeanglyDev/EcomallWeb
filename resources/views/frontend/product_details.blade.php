@@ -298,6 +298,28 @@
                         <div class="mb-3">
                             @include('frontend.product_details.image_gallery')
                         </div>
+                        @if (count(json_decode($detailedProduct->colors ?? '[]') ?: []))
+                            <style>
+                                .selected-color-card{overflow:hidden;border:1px solid var(--ec-border,#dbe7ef);border-radius:12px;background:var(--ec-card,#fff)}
+                                .selected-color-card__fill{height:80px;background-color:#f1f3f5;background-image:linear-gradient(45deg,#d9dde1 25%,transparent 25%),linear-gradient(-45deg,#d9dde1 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d9dde1 75%),linear-gradient(-45deg,transparent 75%,#d9dde1 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
+                                .selected-color-card__details{padding:10px 14px}
+                                .selected-color-card__name{font-weight:800;color:var(--ec-text,#243746)}
+                                .selected-color-card__code{margin-top:2px;color:var(--ec-muted,#8494a1);font-size:12px}
+                            </style>
+                            <div class="selected-color-card" id="selected-color-card-{{ $detailedProduct->id }}" aria-live="polite">
+                                <div class="selected-color-card__fill"></div>
+                                <div class="selected-color-card__details">
+                                    <div class="selected-color-card__empty">
+                                        <div class="selected-color-card__name">{{ translate('No color selected') }}</div>
+                                        <div class="selected-color-card__code">{{ translate('Pick a color from the list') }}</div>
+                                    </div>
+                                    <div class="selected-color-card__selected d-none">
+                                        <div class="selected-color-card__name"></div>
+                                        <div class="selected-color-card__code"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
                     </div>
 
                     {{-- RIGHT: sticky details + buy panel --}}
