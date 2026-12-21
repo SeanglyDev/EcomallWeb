@@ -470,6 +470,38 @@
                     @if($product->digital !=1)
                         @include('frontend.partials.product_variant_options', ['product' => $product, 'variantOptionsClass' => 'ec-cart-row row no-gutters mt-3', 'variantLabelClass' => 'col-3 ec-cart-label text-secondary fs-14 fw-400 mt-2', 'variantValuesClass' => 'col-9'])
 
+                        @if (count(json_decode($product->colors ?? '[]') ?: []))
+                            <style>
+                                #addToCart .selected-color-card{overflow:hidden;margin-top:12px;border:1px solid #dbe7ef;border-radius:10px;background:#fff}
+                                #addToCart .selected-color-card__fill{height:54px;background-color:#f1f3f5;background-image:linear-gradient(45deg,#d9dde1 25%,transparent 25%),linear-gradient(-45deg,#d9dde1 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d9dde1 75%),linear-gradient(-45deg,transparent 75%,#d9dde1 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
+                                #addToCart .selected-color-card__details{padding:8px 12px}
+                                #addToCart .selected-color-card__name{font-weight:700;color:#243746}
+                                #addToCart .selected-color-card__code{font-size:12px;color:#8494a1}
+                                #addToCart .product-selection-summary{margin-top:12px;padding:10px;border:1px dashed #3c9bd3;border-radius:8px;background:#f2f9fd}
+                                #addToCart .product-selection-summary__body{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+                            </style>
+                            <div class="selected-color-card" aria-live="polite">
+                                <div class="selected-color-card__fill"></div>
+                                <div class="selected-color-card__details">
+                                    <div class="selected-color-card__empty">
+                                        <div class="selected-color-card__name">{{ translate('No color selected') }}</div>
+                                        <div class="selected-color-card__code">{{ translate('Pick a color from the list') }}</div>
+                                    </div>
+                                    <div class="selected-color-card__selected d-none">
+                                        <div class="selected-color-card__name"></div>
+                                        <div class="selected-color-card__code"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-selection-summary" aria-live="polite">
+                                <div class="product-selection-summary__title">{{ translate('Your selection') }}</div>
+                                <div class="product-selection-summary__body">
+                                    <span><span class="selection-capacity">-</span> &middot; <span class="selection-color-name product-selection-summary__warning">{{ translate('Color not chosen') }}</span> &middot; {{ translate('Qty') }} <span class="selection-quantity">1</span></span>
+                                    <span class="selection-total text-primary">-</span>
+                                </div>
+                            </div>
+                        @endif
+
                         <!-- Quantity -->
                         <div class="ec-cart-row row no-gutters mt-3">
                             <div class="col-3">

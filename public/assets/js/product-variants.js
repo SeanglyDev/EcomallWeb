@@ -82,8 +82,10 @@
         var $selected = $form.find('input[name="color"]:checked');
         var $area = $form.find('.product-color-selector');
         var productId = $form.find('[name="id"]').val();
-        var $preview = productId ? $('#selected-color-card-' + productId) : $();
-        var $summary = productId ? $('#product-selection-summary-' + productId) : $();
+        var $preview = $form.find('.selected-color-card').first();
+        if (!$preview.length && productId) $preview = $('#selected-color-card-' + productId);
+        var $summary = $form.find('.product-selection-summary').first();
+        if (!$summary.length && productId) $summary = $('#product-selection-summary-' + productId);
         $form.find('input[name="color"]').each(function () {
             var checked = this.checked;
             $(this).attr('aria-checked', checked ? 'true' : 'false');
@@ -147,6 +149,7 @@
     window.syncProductVariantOptions = syncOptionAvailability;
 
     function updateVariant($form) {
+        if (!$form || !$form.length || !$form.data('variant-url')) return;
         var radios = $form.find('input[type="radio"]');
         var $scope = $form.closest('.ec-detail-panel, .ec-cart-info');
         var $totalPrice = $form.find('.chosen-price-div');
