@@ -320,6 +320,13 @@
     };
     window.variantFormData = function ($form) {
         var data = $form.serializeArray();
+        var submittedNames = data.map(function (item) { return item.name; });
+        $form.find('input[type="radio"]:checked').each(function () {
+            if (submittedNames.indexOf(this.name) === -1) {
+                data.push({name: this.name, value: this.value});
+                submittedNames.push(this.name);
+            }
+        });
         data.push({name: 'variant_id', value: $form.data('variant-id') || ''});
         return data;
     };

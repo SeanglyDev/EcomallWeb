@@ -90,6 +90,20 @@
                 return response()->json(['status' => 0, 'message' => translate('Please select valid product options.')], 422);
             }
 
+            $variantStock = $request->filled('variant_id')
+                ? $product->stocks->firstWhere('id', (int) $request->input('variant_id'))
+                : null;
+
+            foreach (json_decode($product->choice_options ?? '[]') ?: [] as $choice) {
+                $field = 'attribute_id_' . $choice->attribute_id;
+                if (!$request->filled($field) && !$variantStock) {
+                    return response()->json([
+                        'status' => 0,
+                        'message' => translate('Please choose all product options.'),
+                    ], 422);
+                }
+            }
+
             $productColorCodes = json_decode($product->colors ?? '[]', true) ?: [];
             $selectedColor = null;
             if (count($productColorCodes)) {
@@ -119,7 +133,11 @@
 
             //check the color enabled or disabled for the product
             $str = CartUtility::create_cart_variant($product, $request->all());
-            $product_stock = $product->stocks->where('variant', $str)->first();
+            $product_stock = $str !== null ? $product->stocks->where('variant', $str)->first() : null;
+            if (!$product_stock && $variantStock) {
+                $product_stock = $variantStock;
+                $str = $variantStock->variant;
+            }
 
             if ($product_stock == null && count(json_decode($product->choice_options ?? '[]') ?: []) === 0 && empty($product->colors)) {
                 $product_stock = $product->stocks->first();

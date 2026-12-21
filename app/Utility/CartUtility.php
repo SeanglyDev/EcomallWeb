@@ -18,10 +18,15 @@ class CartUtility
         if (isset($product->choice_options) && count(json_decode($product->choice_options)) > 0) {
             //Gets all the choice values of customer choice option and generate a string like Black-S-Cotton
             foreach (json_decode($product->choice_options) as $key => $choice) {
+                $field = 'attribute_id_' . $choice->attribute_id;
+                $value = $request[$field] ?? null;
+                if ($value === null || $value === '') {
+                    return null;
+                }
                 if ($str != null) {
-                    $str .= '-' . str_replace(' ', '', $request['attribute_id_' . $choice->attribute_id]);
+                    $str .= '-' . str_replace(' ', '', $value);
                 } else {
-                    $str .= str_replace(' ', '', $request['attribute_id_' . $choice->attribute_id]);
+                    $str .= str_replace(' ', '', $value);
                 }
             }
         }
