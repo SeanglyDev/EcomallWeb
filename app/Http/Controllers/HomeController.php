@@ -819,14 +819,8 @@ class HomeController extends Controller
             }
         }
 
-        // taxes
-        foreach ($product->taxes as $product_tax) {
-            if ($product_tax->tax_type == 'percent') {
-                $tax += ($price * $product_tax->tax) / 100;
-            } elseif ($product_tax->tax_type == 'amount') {
-                $tax += $product_tax->tax;
-            }
-        }
+        // The order-level 10% tax is shown separately; retain other product taxes here.
+        $tax = product_non_vat_tax_amount($product, $price);
 
         $price += $tax;
 

@@ -355,6 +355,16 @@ class OrderController extends Controller
 
         }
 
+        $combinedSubtotal = 0;
+        foreach ($carts as $cartItem) {
+            $cartProduct = Product::find($cartItem['product_id']);
+            $combinedSubtotal += cart_product_price($cartItem, $cartProduct, false, false) * $cartItem['quantity'];
+        }
+        $combinedVat = vat_amount($combinedSubtotal);
+        $allocatedVat = 0;
+        $sellerOrderIndex = 0;
+        $sellerOrderCount = count($seller_products);
+
 
 
         foreach ($seller_products as $seller_product) {
@@ -405,8 +415,6 @@ class OrderController extends Controller
 
             $subtotal = 0;
 
-            $tax = 0;
-
             $shipping = 0;
 
             $coupon_discount = 0;
@@ -422,8 +430,6 @@ class OrderController extends Controller
 
 
                 $subtotal += cart_product_price($cartItem, $product, false, false) * $cartItem['quantity'];
-
-                $tax +=  cart_product_tax($cartItem, $product, false) * $cartItem['quantity'];
 
                 $coupon_discount += $cartItem['discount'];
 
@@ -467,7 +473,7 @@ class OrderController extends Controller
 
                 $order_detail->price = cart_product_price($cartItem, $product, false, false) * $cartItem['quantity'];
 
-                $order_detail->tax = cart_product_tax($cartItem, $product, false) * $cartItem['quantity'];
+                $order_detail->tax = 0;
 
                 $order_detail->shipping_type = $cartItem['shipping_type'];
 
@@ -557,7 +563,15 @@ class OrderController extends Controller
 
 
 
-            $order->grand_total = $subtotal + $tax + $shipping;
+            $sellerOrderIndex++;
+            $vat = $sellerOrderIndex === $sellerOrderCount
+                ? round($combinedVat - $allocatedVat, 2)
+                : ($combinedSubtotal > 0 ? round($combinedVat * $subtotal / $combinedSubtotal, 2) : 0);
+            $allocatedVat += $vat;
+            $order->subtotal = $subtotal;
+            $order->vat_rate = vat_rate();
+            $order->vat_amount = $vat;
+            $order->grand_total = $subtotal + $vat + $shipping;
 
 
 

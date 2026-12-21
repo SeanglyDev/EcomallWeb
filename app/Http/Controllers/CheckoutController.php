@@ -216,14 +216,12 @@ class CheckoutController extends Controller
 
         $shipping_info = Address::where('id', $carts[0]['address_id'])->first();
         $total = 0;
-        $tax = 0;
         $shipping = 0;
         $subtotal = 0;
 
         if ($carts && count($carts) > 0) {
             foreach ($carts as $key => $cartItem) {
                 $product = Product::find($cartItem['product_id']);
-                $tax += cart_product_tax($cartItem, $product,false) * $cartItem['quantity'];
                 $subtotal += cart_product_price($cartItem, $product, false, false) * $cartItem['quantity'];
 
                 if(get_setting('shipping_type') != 'carrier_wise_shipping' || $request['shipping_type_' . $product->user_id] == 'pickup_point'){
@@ -247,9 +245,10 @@ class CheckoutController extends Controller
                 $shipping += $cartItem['shipping_cost'];
                 $cartItem->save();
             }
-            $total = $subtotal + $tax + $shipping;
+            $vat = vat_amount($subtotal);
+            $total = $subtotal + $vat + $shipping;
 
-            return view('frontend.payment_select', compact('carts', 'shipping_info', 'total'));
+            return view('frontend.payment_select', compact('carts', 'shipping_info', 'total', 'subtotal', 'vat'));
 
         } else {
             flash(translate('Your Cart was empty'))->warning();
@@ -275,15 +274,13 @@ class CheckoutController extends Controller
 
                     if ($coupon->type == 'cart_base') {
                         $subtotal = 0;
-                        $tax = 0;
                         $shipping = 0;
                         foreach ($carts as $key => $cartItem) {
                             $product = Product::find($cartItem['product_id']);
                             $subtotal += cart_product_price($cartItem, $product, false, false) * $cartItem['quantity'];
-                            $tax += cart_product_tax($cartItem, $product,false) * $cartItem['quantity'];
                             $shipping += $cartItem['shipping_cost'];
                         }
-                        $sum = $subtotal + $tax + $shipping;
+                        $sum = $subtotal + vat_amount($subtotal) + $shipping;
                         if ($sum >= $coupon_details->min_buy) {
                             if ($coupon->discount_type == 'percent') {
                                 $coupon_discount = ($sum * $coupon->discount) / 100;

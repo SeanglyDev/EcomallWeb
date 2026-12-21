@@ -776,6 +776,54 @@ if (!function_exists('cart_product_tax')) {
 
 }
 
+if (!function_exists('vat_rate')) {
+    function vat_rate()
+    {
+        return 10.0;
+    }
+}
+
+if (!function_exists('vat_amount')) {
+    function vat_amount($subtotal)
+    {
+        return round((float) $subtotal * vat_rate() / 100, 2);
+    }
+}
+
+if (!function_exists('product_non_vat_tax_amount')) {
+    function product_non_vat_tax_amount($product, $basePrice)
+    {
+        static $taxNames = [];
+        $tax = 0;
+
+        foreach ($product->taxes as $productTax) {
+            $taxId = $productTax->tax_id ?? null;
+            if (!array_key_exists($taxId, $taxNames)) {
+                $taxNames[$taxId] = $taxId ? \App\Models\Tax::whereKey($taxId)->value('name') : null;
+            }
+            if (strtolower(trim((string) $taxNames[$taxId])) === 'vat') {
+                continue;
+            }
+
+            $tax += $productTax->tax_type === 'percent'
+                ? ((float) $basePrice * $productTax->tax) / 100
+                : ($productTax->tax_type === 'amount' ? $productTax->tax : 0);
+        }
+
+        return $tax;
+    }
+}
+
+if (!function_exists('cart_product_non_vat_tax')) {
+    function cart_product_non_vat_tax($cart_product, $product, $formatted = false)
+    {
+        $basePrice = cart_product_price($cart_product, $product, false, false);
+        $tax = product_non_vat_tax_amount($product, $basePrice);
+
+        return $formatted ? format_price(convert_price($tax)) : $tax;
+    }
+}
+
 
 
 if (!function_exists('cart_product_discount')) {

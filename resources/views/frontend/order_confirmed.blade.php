@@ -411,21 +411,18 @@
                                                     <tr>
                                                         <th class="border-top-0 py-2">{{ translate('Subtotal')}}</th>
                                                         <td class="text-right border-top-0 pr-0 py-2">
-                                                            <span class="fw-600">{{ single_price($order->orderDetails->sum('price')) }}</span>
+                                                            <span class="fw-600">{{ single_price($order->subtotal ?: $order->orderDetails->sum('price')) }}</span>
                                                         </td>
+                                                    </tr>
+                                                    <tr>
+                                                        <th class="border-top-0 py-2">{{ translate('Tax') }} ({{ number_format($order->vat_rate ?? 0, 0) }}%)</th>
+                                                        <td class="text-right border-top-0 pr-0 py-2"><span>{{ single_price($order->vat_amount ?? 0) }}</span></td>
                                                     </tr>
                                                     <!-- Shipping -->
                                                     <tr>
                                                         <th class="border-top-0 py-2">{{ translate('Shipping')}}</th>
                                                         <td class="text-right border-top-0 pr-0 py-2">
                                                             <span>{{ single_price($order->orderDetails->sum('shipping_cost')) }}</span>
-                                                        </td>
-                                                    </tr>
-                                                    <!-- Tax -->
-                                                    <tr>
-                                                        <th class="border-top-0 py-2">{{ translate('Tax')}}</th>
-                                                        <td class="text-right border-top-0 pr-0 py-2">
-                                                            <span>{{ single_price($order->orderDetails->sum('tax')) }}</span>
                                                         </td>
                                                     </tr>
                                                     <!-- Coupon Discount -->
@@ -437,7 +434,7 @@
                                                     </tr>
                                                     <!-- Total -->
                                                     <tr>
-                                                        <th class="py-2"><span class="fw-600">{{ translate('Total')}}</span></th>
+                                                        <th class="py-2"><span class="fw-600">{{ translate('Grand Total')}}</span></th>
                                                         <td class="text-right pr-0">
                                                             <strong><span>{{ single_price($order->grand_total) }}</span></strong>
                                                         </td>

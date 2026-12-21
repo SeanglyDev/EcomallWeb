@@ -204,21 +204,18 @@ $payment_status = $order->orderDetails->where('seller_id', Auth::user()->id)->fi
                                 <td class="w-50 fw-600">{{ translate('Subtotal') }}</th>
                                 <td class="text-right">
                                     <span
-                                        class="strong-600">{{ single_price($order->orderDetails->where('seller_id', Auth::user()->id)->sum('price')) }}</span>
+                                        class="strong-600">{{ single_price($order->subtotal ?: $order->orderDetails->where('seller_id', Auth::user()->id)->sum('price')) }}</span>
                                 </td>
+                            </tr>
+                            <tr>
+                                <td class="w-50 fw-600">{{ translate('Tax (10%)') }}</th>
+                                <td class="text-right"><span>{{ single_price($order->vat_amount ?? 0) }}</span></td>
                             </tr>
                             <tr>
                                 <td class="w-50 fw-600">{{ translate('Shipping') }}</th>
                                 <td class="text-right">
                                     <span
                                         class="text-italic">{{ single_price($order->orderDetails->where('seller_id', Auth::user()->id)->sum('shipping_cost')) }}</span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="w-50 fw-600">{{ translate('Tax') }}</th>
-                                <td class="text-right">
-                                    <span
-                                        class="text-italic">{{ single_price($order->orderDetails->where('seller_id', Auth::user()->id)->sum('tax')) }}</span>
                                 </td>
                             </tr>
                             <tr>

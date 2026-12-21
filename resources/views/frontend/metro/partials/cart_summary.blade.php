@@ -92,7 +92,6 @@
             <tbody>
                 @php
                     $subtotal = 0;
-                    $tax = 0;
                     $shipping = 0;
                     $product_shipping_cost = 0;
                     $shipping_region = $shipping_info['city'];
@@ -101,7 +100,6 @@
                     @php
                         $product = get_single_product($cartItem['product_id']);
                         $subtotal += cart_product_price($cartItem, $product, false, false) * $cartItem['quantity'];
-                        $tax += cart_product_tax($cartItem, $product, false) * $cartItem['quantity'];
                         $product_shipping_cost = $cartItem['shipping_cost'];
                         
                         $shipping += $product_shipping_cost;
@@ -138,11 +136,10 @@
                         <span class="fw-600">{{ single_price($subtotal) }}</span>
                     </td>
                 </tr>
-                <!-- Tax -->
                 <tr class="cart-shipping">
-                    <th class="pl-0 fs-14 pt-0 pb-2 text-dark fw-600 border-top-0">{{ translate('Tax') }}</th>
+                    <th class="pl-0 fs-14 pt-0 pb-2 text-dark fw-600 border-top-0">{{ translate('Tax (10%)') }}</th>
                     <td class="text-right pr-0 fs-14 pt-0 pb-2 fw-600 text-primary border-top-0">
-                        <span class="fw-600">{{ single_price($tax) }}</span>
+                        <span class="fw-600">{{ single_price(vat_amount($subtotal)) }}</span>
                     </td>
                 </tr>
                 <!-- Total Shipping -->
@@ -172,7 +169,7 @@
                 @endif
 
                 @php
-                    $total = $subtotal + $tax + $shipping;
+                    $total = $subtotal + vat_amount($subtotal) + $shipping;
                     if (Session::has('club_point')) {
                         $total -= Session::get('club_point');
                     }
@@ -182,7 +179,7 @@
                 @endphp
                 <!-- Total -->
                 <tr class="cart-total">
-                    <th class="pl-0 fs-14 text-dark fw-600"><span class="strong-600">{{ translate('Total') }}</span></th>
+                    <th class="pl-0 fs-14 text-dark fw-600"><span class="strong-600">{{ translate('Grand Total') }}</span></th>
                     <td class="text-right pr-0 fs-14 fw-600 text-primary">
                         <strong><span>{{ single_price($total) }}</span></strong>
                     </td>

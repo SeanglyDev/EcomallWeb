@@ -122,7 +122,6 @@
 						<th width="15%" class="text-left">{{ translate('Delivery Type') }}</th>
 	                    <th width="10%" class="text-left">{{ translate('Qty') }}</th>
 	                    <th width="15%" class="text-left">{{ translate('Unit Price') }}</th>
-	                    <th width="10%" class="text-left">{{ translate('Tax') }}</th>
 	                    <th width="15%" class="text-right">{{ translate('Total') }}</th>
 	                </tr>
 				</thead>
@@ -162,8 +161,7 @@
 								</td>
 								<td class="">{{ $orderDetail->quantity }}</td>
 								<td class="currency">{{ single_price($orderDetail->price/$orderDetail->quantity) }}</td>
-								<td class="currency">{{ single_price($orderDetail->tax/$orderDetail->quantity) }}</td>
-			                    <td class="text-right currency">{{ single_price($orderDetail->price+$orderDetail->tax) }}</td>
+				<td class="text-right currency">{{ single_price($orderDetail->price) }}</td>
 							</tr>
 		                @endif
 					@endforeach
@@ -192,16 +190,16 @@
 						        <tbody>
 							        <tr>
 							            <th class="gry-color text-left">{{ translate('Sub Total') }}</th>
-							            <td class="currency">{{ single_price($order->orderDetails->sum('price')) }}</td>
+									<td class="currency">{{ single_price($order->subtotal ?: $order->orderDetails->sum('price')) }}</td>
 							        </tr>
 							        <tr>
 							            <th class="gry-color text-left">{{ translate('Shipping Cost') }}</th>
 							            <td class="currency">{{ single_price($order->orderDetails->sum('shipping_cost')) }}</td>
 							        </tr>
-							        <tr class="border-bottom">
-							            <th class="gry-color text-left">{{ translate('Total Tax') }}</th>
-							            <td class="currency">{{ single_price($order->orderDetails->sum('tax')) }}</td>
-							        </tr>
+								<tr class="border-bottom">
+								            <th class="gry-color text-left">{{ translate('Tax') }} ({{ number_format($order->vat_rate ?? 0, 0) }}%)</th>
+								            <td class="currency">{{ single_price($order->vat_amount ?? 0) }}</td>
+								        </tr>
 				                    <tr class="border-bottom">
 							            <th class="gry-color text-left">{{ translate('Coupon Discount') }}</th>
 							            <td class="currency">{{ single_price($order->coupon_discount) }}</td>

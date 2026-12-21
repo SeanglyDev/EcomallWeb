@@ -453,7 +453,7 @@
                     </div>
                     <div class="ecm-order-summary-item">
                         <span class="ecm-order-summary-label">{{ translate('Total order amount') }}</span>
-                        <span class="ecm-order-summary-value">{{ single_price($order->orderDetails->sum('price') + $order->orderDetails->sum('tax')) }}</span>
+                        <span class="ecm-order-summary-value">{{ single_price($order->orderDetails->sum('price')) }}</span>
                     </div>
                     <div class="ecm-order-summary-item">
                         <span class="ecm-order-summary-label">{{ translate('Shipping method') }}</span>
@@ -517,7 +517,7 @@
                         </tr>
                         <tr>
                             <td class="w-50 fw-600">{{ translate('Total order amount') }}:</td>
-                            <td>{{ single_price($order->orderDetails->sum('price') + $order->orderDetails->sum('tax')) }}
+                            <td>{{ single_price($order->orderDetails->sum('price')) }}
                             </td>
                         </tr>
                         <tr>
@@ -724,19 +724,17 @@
                             <tr>
                                 <td class="w-50 fw-600">{{ translate('Subtotal') }}</td>
                                 <td class="text-right">
-                                    <span class="strong-600">{{ single_price($order->orderDetails->sum('price')) }}</span>
+                                    <span class="strong-600">{{ single_price($order->subtotal ?: $order->orderDetails->sum('price')) }}</span>
                                 </td>
+                            </tr>
+                            <tr>
+                                <td class="w-50 fw-600">{{ translate('Tax') }} ({{ number_format($order->vat_rate ?? 0, 0) }}%)</td>
+                                <td class="text-right"><span class="text-italic">{{ single_price($order->vat_amount ?? 0) }}</span></td>
                             </tr>
                             <tr>
                                 <td class="w-50 fw-600">{{ translate('Shipping') }}</td>
                                 <td class="text-right">
                                     <span class="text-italic">{{ single_price($order->orderDetails->sum('shipping_cost')) }}</span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="w-50 fw-600">{{ translate('Tax') }}</td>
-                                <td class="text-right">
-                                    <span class="text-italic">{{ single_price($order->orderDetails->sum('tax')) }}</span>
                                 </td>
                             </tr>
                             <tr>
@@ -746,7 +744,7 @@
                                 </td>
                             </tr>
                             <tr>
-                                <td class="w-50 fw-600">{{ translate('Total') }}</td>
+                                <td class="w-50 fw-600">{{ translate('Grand Total') }}</td>
                                 <td class="text-right">
                                     <strong>{{ single_price($order->grand_total) }}</strong>
                                 </td>

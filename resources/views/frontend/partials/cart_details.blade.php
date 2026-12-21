@@ -393,20 +393,19 @@
                         <div class="col-md-2">{{ translate('Qty')}}</div>
                         <div class="col-md-5">{{ translate('Product')}}</div>
                         <div class="col">{{ translate('Price')}}</div>
-                        <div class="col">{{ translate('Tax')}}</div>
                         <div class="col">{{ translate('Total')}}</div>
                         <div class="col-auto">{{ translate('Remove')}}</div>
                     </div>
 
                     <ul class="list-group list-group-flush ecm-cart-list">
                         @php
-                            $total = 0;
+                            $subtotal = 0;
                         @endphp
                         @foreach ($carts as $key => $cartItem)
                             @php
                                 $product = get_single_product($cartItem['product_id']);
                                 $product_stock = $product->stocks->where('variant', $cartItem['variation'])->first();
-                                $total = $total + cart_product_price($cartItem, $product, false) * $cartItem['quantity'];
+                                $subtotal += cart_product_price($cartItem, $product, false, false) * $cartItem['quantity'];
                                 $product_name_with_choice = $product->getTranslation('name');
                                 if ($cartItem['variation'] != null) {
                                     $product_name_with_choice = $product->getTranslation('name').' - '.$cartItem['variation'];
@@ -452,14 +451,9 @@
                                         <span class="ecm-cart-price">{{ cart_product_price($cartItem, $product, true, false) }}</span>
                                     </div>
 
-                                    <div class="col-md col-4 order-4 order-md-0 mt-3 mt-md-0 ecm-cart-tax-cell">
-                                        <span class="ecm-cart-mobile-label d-block d-md-none mb-1">{{ translate('Tax')}}</span>
-                                        <span class="ecm-cart-price">{{ cart_product_tax($cartItem, $product) }}</span>
-                                    </div>
-
                                     <div class="col-md col-4 order-5 order-md-0 mt-3 mt-md-0 ecm-cart-total-cell">
                                         <span class="ecm-cart-mobile-label d-block d-md-none mb-1">{{ translate('Total')}}</span>
-                                        <span class="ecm-cart-total-price">{{ single_price(cart_product_price($cartItem, $product, false) * $cartItem['quantity']) }}</span>
+                                        <span class="ecm-cart-total-price">{{ single_price(cart_product_price($cartItem, $product, false, false) * $cartItem['quantity']) }}</span>
                                     </div>
 
                                     <div class="col-md-auto col-7 order-6 order-md-0 text-right mt-3 mt-md-0 ecm-cart-remove-cell">
@@ -475,7 +469,15 @@
                     <div class="ecm-cart-footer">
                         <div class="ecm-cart-subtotal">
                             <span>{{translate('Subtotal')}}</span>
-                            <strong>{{ single_price($total) }}</strong>
+                            <strong>{{ single_price($subtotal) }}</strong>
+                        </div>
+                        <div class="ecm-cart-subtotal">
+                            <span>{{ translate('Tax (10%)') }}</span>
+                            <strong>{{ single_price(vat_amount($subtotal)) }}</strong>
+                        </div>
+                        <div class="ecm-cart-subtotal">
+                            <span>{{ translate('Grand Total') }}</span>
+                            <strong>{{ single_price($subtotal + vat_amount($subtotal)) }}</strong>
                         </div>
 
                         <div class="row align-items-center">
