@@ -633,13 +633,15 @@ class ProductController extends Controller
 
         //Product Stock
 
+        $existingStocks = $product->stocks()->get()->keyBy('variant');
+
         $product->stocks()->delete();
 
         $this->productStockService->store($request->only([
 
             'colors_active', 'colors', 'choice_no', 'unit_price', 'sku', 'current_stock', 'product_id'
 
-        ]), $product);
+        ]), $product, $existingStocks);
 
 
 

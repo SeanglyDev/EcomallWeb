@@ -18,7 +18,7 @@ class ProductStockService
 
 {
 
-    public function store(array $data, $product)
+    public function store(array $data, $product, $existingStocks = null)
 
     {
 
@@ -50,6 +50,7 @@ class ProductStockService
 
                 // PHP converts spaces and dots in incoming form field names to underscores.
                 $fieldKey = str_replace(['.', ' '], '_', $str);
+                $existingStock = $existingStocks ? $existingStocks->get($str) : null;
 
                 $product_stock = new ProductStock();
 
@@ -57,13 +58,13 @@ class ProductStockService
 
                 $product_stock->variant = $str;
 
-                $product_stock->price = request()['price_' . $fieldKey] ?? null;
+                $product_stock->price = request()['price_' . $fieldKey] ?? ($existingStock->price ?? $collection->get('unit_price', 0));
 
-                $product_stock->sku = request()['sku_' . $fieldKey] ?? null;
+                $product_stock->sku = request()['sku_' . $fieldKey] ?? ($existingStock->sku ?? null);
 
-                $product_stock->qty = request()['qty_' . $fieldKey] ?? null;
+                $product_stock->qty = request()['qty_' . $fieldKey] ?? ($existingStock->qty ?? 10);
 
-                $product_stock->image = request()['img_' . $fieldKey] ?? null;
+                $product_stock->image = request()['img_' . $fieldKey] ?? ($existingStock->image ?? null);
 
                 $product_stock->save();
 
