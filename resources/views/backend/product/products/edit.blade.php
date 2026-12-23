@@ -42,6 +42,10 @@
 
                 <input type="hidden" name="lang" value="{{ $lang }}">
 
+                @foreach ($old_categories as $categoryId)
+                    <input type="hidden" name="category_ids[]" value="{{ $categoryId }}">
+                @endforeach
+
                 @csrf
 
                 <div class="card">
@@ -72,7 +76,7 @@
 
                             <label class="col-lg-3 col-from-label">{{translate('Product Name')}} <i class="las la-language text-danger" title="{{translate('Translatable')}}"></i></label>
 
-                            <div class="col-lg-8">
+                            <div class="col-lg-7">
 
                                 <input type="text" class="form-control" name="name" placeholder="{{translate('Product Name')}}" value="{{ $product->getTranslation('name', $lang) }}" required>
 
@@ -84,7 +88,7 @@
 
                             <label class="col-lg-3 col-from-label">{{translate('Brand')}}</label>
 
-                            <div class="col-lg-8">
+                            <div class="col-lg-7">
 
                                 <select class="form-control aiz-selectpicker" name="brand_id" id="brand_id" data-live-search="true">
 
@@ -382,7 +386,7 @@
 
                             </div>
 
-                            <div class="col-lg-1">
+                            <div class="col-lg-2">
 
                                 <label class="aiz-switch aiz-switch-success mb-0">
 
@@ -391,6 +395,14 @@
                                     <span></span>
 
                                 </label>
+
+                            </div>
+
+                            <div class="col-lg-1">
+
+                                <button type="button" id="select_all_colors" class="btn btn-sm btn-soft-primary" aria-pressed="<?php echo count(json_decode($product->colors)) === \App\Models\Color::count() ? 'true' : 'false'; ?>">
+                                    {{ translate('Select All') }}
+                                </button>
 
                             </div>
 
@@ -1513,6 +1525,28 @@
 
     $(document).ready(function () {
 
+        function syncCategoryIds(categoryId) {
+            $('input[name="category_ids[]"]').remove();
+            if (categoryId) {
+                $('<input>', {
+                    type: 'hidden',
+                    name: 'category_ids[]',
+                    value: categoryId
+                }).prependTo('#choice_form');
+            }
+        }
+
+        $(document).on('change', 'input[name="category_id"]', function () {
+            syncCategoryIds($(this).val());
+        });
+
+        $('#choice_form').on('submit', function () {
+            var categoryId = $('input[name="category_id"]:checked').val();
+            if (categoryId) {
+                syncCategoryIds(categoryId);
+            }
+        });
+
         function loadSubcategories() {
             var selectedCategory = $('input[name="category_id"]:checked').val();
 
@@ -1683,7 +1717,10 @@
 
         }
 
-        update_sku();
+        syncSelectAllColors();
+        if (!$(this).data('skip-sku-update')) {
+            update_sku();
+        }
 
     });
 
@@ -1699,8 +1736,30 @@
 
     $('#colors').on('change', function() {
 
+        syncSelectAllColors();
+
         update_sku();
 
+    });
+
+    function syncSelectAllColors() {
+        var colorCount = $('#colors option').length;
+        var selectedCount = $('#colors option:selected').length;
+        var allSelected = colorCount > 0 && selectedCount === colorCount;
+        $('#select_all_colors').toggleClass('active', allSelected).attr('aria-pressed', allSelected ? 'true' : 'false');
+    }
+
+    $('#select_all_colors').on('click', function() {
+        var selectAll = !$(this).hasClass('active');
+
+        if (selectAll && !$('input[name="colors_active"]').is(':checked')) {
+            $('input[name="colors_active"]').data('skip-sku-update', true).prop('checked', true).trigger('change').removeData('skip-sku-update');
+        }
+
+        $('#colors').off('change.selectAllColors').one('change.selectAllColors', function(event) { event.stopImmediatePropagation(); });
+        $('#colors').selectpicker('val', selectAll ? $('#colors option').map(function() { return this.value; }).get() : []);
+        syncSelectAllColors();
+        update_sku();
     });
 
 

@@ -68,7 +68,7 @@
 
                             <label class="col-md-3 col-from-label">{{translate('Product Name')}} <span class="text-danger">*</span></label>
 
-                            <div class="col-md-8">
+                            <div class="col-md-7">
 
                                 <input type="text" class="form-control" name="name" value="{{ old('name') }}" placeholder="{{ translate('Product Name') }}" onchange="update_sku()" required>
 
@@ -80,7 +80,7 @@
 
                             <label class="col-md-3 col-from-label">{{translate('Brand')}}</label>
 
-                            <div class="col-md-8">
+                            <div class="col-md-7">
 
                                 <select class="form-control aiz-selectpicker" name="brand_id" id="brand_id" data-live-search="true">
 
@@ -362,7 +362,7 @@
 
                             </div>
 
-                            <div class="col-md-8">
+                            <div class="col-md-7">
 
                                 <select class="form-control aiz-selectpicker" data-live-search="true" data-selected-text-format="count" name="colors[]" id="colors" multiple disabled>
 
@@ -385,6 +385,14 @@
                                     <span></span>
 
                                 </label>
+
+                            </div>
+
+                            <div class="col-md-2">
+
+                                <button type="button" id="select_all_colors" class="btn btn-sm btn-soft-primary" aria-pressed="false">
+                                    {{ translate('Select All') }}
+                                </button>
 
                             </div>
 
@@ -867,19 +875,20 @@
 <script type="text/javascript">
     // Single handler for category_id change
     $(document).on('change', 'input[name="category_id"]', function () {
-        var val = $(this).val();
-
-        // Sync to category_ids[] for controller
-        $('input[name="category_ids[]"]').remove();
-        $('<input>').attr({
-            type: 'hidden',
-            name: 'category_ids[]',
-            value: val
-        }).appendTo('#choice_form');
-
-        // Filter subcategories
-        filterSubcategories(val);
+        syncCategoryIds($(this).val());
+        filterSubcategories($(this).val());
     });
+
+    function syncCategoryIds(categoryId) {
+        $('input[name="category_ids[]"]').remove();
+        if (categoryId) {
+            $('<input>', {
+                type: 'hidden',
+                name: 'category_ids[]',
+                value: categoryId
+            }).prependTo('#choice_form');
+        }
+    }
 
     function filterSubcategories(categoryId) {
         var $wrapper = $('#subcategory-wrapper');
@@ -913,8 +922,21 @@
         var main_id = '{{ old("category_id") }}';
         if (main_id) {
             $('input[name="category_id"][value=' + main_id + ']').prop('checked', true);
+            syncCategoryIds(main_id);
             filterSubcategories(main_id);
         }
+
+        var selectedCategoryId = $('input[name="category_id"]:checked').val();
+        if (selectedCategoryId) {
+            syncCategoryIds(selectedCategoryId);
+        }
+
+        $('#choice_form').on('submit', function() {
+            var categoryId = $('input[name="category_id"]:checked').val();
+            if (categoryId) {
+                syncCategoryIds(categoryId);
+            }
+        });
     });
 
 
@@ -1059,7 +1081,10 @@
 
         }
 
-        update_sku();
+        syncSelectAllColors();
+        if (!$(this).data('skip-sku-update')) {
+            update_sku();
+        }
 
     });
 
@@ -1075,8 +1100,30 @@
 
     $('#colors').on('change', function() {
 
+        syncSelectAllColors();
+
         update_sku();
 
+    });
+
+    function syncSelectAllColors() {
+        var colorCount = $('#colors option').length;
+        var selectedCount = $('#colors option:selected').length;
+        var allSelected = colorCount > 0 && selectedCount === colorCount;
+        $('#select_all_colors').toggleClass('active', allSelected).attr('aria-pressed', allSelected ? 'true' : 'false');
+    }
+
+    $('#select_all_colors').on('click', function() {
+        var selectAll = !$(this).hasClass('active');
+
+        if (selectAll && !$('input[name="colors_active"]').is(':checked')) {
+            $('input[name="colors_active"]').data('skip-sku-update', true).prop('checked', true).trigger('change').removeData('skip-sku-update');
+        }
+
+        $('#colors').off('change.selectAllColors').one('change.selectAllColors', function(event) { event.stopImmediatePropagation(); });
+        $('#colors').selectpicker('val', selectAll ? $('#colors option').map(function() { return this.value; }).get() : []);
+        syncSelectAllColors();
+        update_sku();
     });
 
 

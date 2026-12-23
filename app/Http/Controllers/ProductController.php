@@ -521,6 +521,8 @@ class ProductController extends Controller
 
         $tags = json_decode($product->tags);
 
+        $old_categories = $product->categories()->pluck('category_id')->toArray();
+
         $categories = Category::where('parent_id', 0)
 
             ->where('digital', 0)
@@ -531,7 +533,7 @@ class ProductController extends Controller
 
         $subcategories = Subcategory::all();
 
-        return view('backend.product.products.edit', compact('product', 'categories', 'tags', 'lang', 'subcategories'));
+        return view('backend.product.products.edit', compact('product', 'categories', 'tags', 'lang', 'subcategories', 'old_categories'));
 
     }
 
@@ -565,6 +567,8 @@ class ProductController extends Controller
 
         $tags = json_decode($product->tags);
 
+        $old_categories = $product->categories()->pluck('category_id')->toArray();
+
         // $categories = Category::all();
 
         $categories = Category::where('parent_id', 0)
@@ -577,7 +581,7 @@ class ProductController extends Controller
 
 
 
-        return view('backend.product.products.edit', compact('product', 'categories', 'tags', 'lang'));
+        return view('backend.product.products.edit', compact('product', 'categories', 'tags', 'lang', 'old_categories'));
 
     }
 
