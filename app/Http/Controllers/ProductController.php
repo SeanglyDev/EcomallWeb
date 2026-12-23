@@ -14,6 +14,8 @@ use Illuminate\Http\Request;
 
 use App\Models\Product;
 
+use App\Models\Color;
+
 use App\Models\ProductTranslation;
 
 use App\Models\Category;
@@ -1080,7 +1082,9 @@ class ProductController extends Controller
 
         $combinations = (new CombinationService())->generate_combination($options);
 
-        return view('backend.product.products.sku_combinations', compact('combinations', 'unit_price', 'colors_active', 'product_name'));
+        $colorNames = Color::whereIn('code', $request->input('colors', []))->pluck('name', 'code')->all();
+
+        return view('backend.product.products.sku_combinations', compact('combinations', 'unit_price', 'colors_active', 'product_name', 'colorNames'));
 
     }
 
@@ -1090,7 +1094,7 @@ class ProductController extends Controller
 
     {
 
-        $product = Product::findOrFail($request->id);
+        $product = Product::with('stocks')->findOrFail($request->id);
 
 
 
@@ -1148,7 +1152,9 @@ class ProductController extends Controller
 
         $combinations = (new CombinationService())->generate_combination($options);
 
-        return view('backend.product.products.sku_combinations_edit', compact('combinations', 'unit_price', 'colors_active', 'product_name', 'product'));
+        $colorNames = Color::whereIn('code', $request->input('colors', []))->pluck('name', 'code')->all();
+
+        return view('backend.product.products.sku_combinations_edit', compact('combinations', 'unit_price', 'colors_active', 'product_name', 'product', 'colorNames'));
 
     }
 

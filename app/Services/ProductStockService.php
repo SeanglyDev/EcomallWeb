@@ -44,6 +44,9 @@ class ProductStockService
 
             $product->save();
 
+            $stockRows = [];
+            $now = now();
+
             foreach ($combinations as $key => $combination) {
 
                 $str = ProductUtility::get_combination_string($combination, $collection);
@@ -52,22 +55,28 @@ class ProductStockService
                 $fieldKey = str_replace(['.', ' '], '_', $str);
                 $existingStock = $existingStocks ? $existingStocks->get($str) : null;
 
-                $product_stock = new ProductStock();
+                $stockRows[] = [
 
-                $product_stock->product_id = $product->id;
+                    'product_id' => $product->id,
 
-                $product_stock->variant = $str;
+                    'variant' => $str,
 
-                $product_stock->price = request()['price_' . $fieldKey] ?? ($existingStock->price ?? $collection->get('unit_price', 0));
+                    'price' => request()['price_' . $fieldKey] ?? ($existingStock->price ?? $collection->get('unit_price', 0)),
 
-                $product_stock->sku = request()['sku_' . $fieldKey] ?? ($existingStock->sku ?? null);
+                    'sku' => request()['sku_' . $fieldKey] ?? ($existingStock->sku ?? null),
 
-                $product_stock->qty = request()['qty_' . $fieldKey] ?? ($existingStock->qty ?? 10);
+                    'qty' => request()['qty_' . $fieldKey] ?? ($existingStock->qty ?? 10),
 
-                $product_stock->image = request()['img_' . $fieldKey] ?? ($existingStock->image ?? null);
+                    'image' => request()['img_' . $fieldKey] ?? ($existingStock->image ?? null),
 
-                $product_stock->save();
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
 
+            }
+
+            foreach (array_chunk($stockRows, 500) as $stockChunk) {
+                ProductStock::insert($stockChunk);
             }
 
         } else {
