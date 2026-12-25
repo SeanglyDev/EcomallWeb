@@ -53,7 +53,12 @@ class ProductStockService
 
                 // PHP converts spaces and dots in incoming form field names to underscores.
                 $fieldKey = str_replace(['.', ' '], '_', $str);
+                $encodedVariantKey = rawurlencode($str);
                 $existingStock = $existingStocks ? $existingStocks->get($str) : null;
+                $variantPrices = $collection->get('variant_prices', []);
+                $variantSkus = $collection->get('variant_skus', []);
+                $variantQuantities = $collection->get('variant_quantities', []);
+                $variantImages = $collection->get('variant_images', []);
 
                 $stockRows[] = [
 
@@ -61,13 +66,13 @@ class ProductStockService
 
                     'variant' => $str,
 
-                    'price' => request()['price_' . $fieldKey] ?? ($existingStock->price ?? $collection->get('unit_price', 0)),
+                    'price' => $variantPrices[$encodedVariantKey] ?? $variantPrices[$str] ?? request()['price_' . $fieldKey] ?? ($existingStock->price ?? $collection->get('unit_price', 0)),
 
-                    'sku' => request()['sku_' . $fieldKey] ?? ($existingStock->sku ?? null),
+                    'sku' => $variantSkus[$encodedVariantKey] ?? $variantSkus[$str] ?? request()['sku_' . $fieldKey] ?? ($existingStock->sku ?? null),
 
-                    'qty' => request()['qty_' . $fieldKey] ?? ($existingStock->qty ?? 10),
+                    'qty' => $variantQuantities[$encodedVariantKey] ?? $variantQuantities[$str] ?? request()['qty_' . $fieldKey] ?? ($existingStock->qty ?? 100),
 
-                    'image' => request()['img_' . $fieldKey] ?? ($existingStock->image ?? null),
+                    'image' => $variantImages[$encodedVariantKey] ?? $variantImages[$str] ?? request()['img_' . $fieldKey] ?? ($existingStock->image ?? null),
 
                     'created_at' => $now,
                     'updated_at' => $now,

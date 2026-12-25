@@ -641,7 +641,8 @@ class ProductController extends Controller
 
         $this->productStockService->store($request->only([
 
-            'colors_active', 'colors', 'choice_no', 'unit_price', 'sku', 'current_stock', 'product_id'
+            'colors_active', 'colors', 'choice_no', 'unit_price', 'sku', 'current_stock', 'product_id',
+            'variant_prices', 'variant_skus', 'variant_quantities', 'variant_images'
 
         ]), $product, $existingStocks);
 

@@ -58,7 +58,7 @@
                     <label for="" class="control-label">{{ $str }}</label>
                 </td>
                 <td>
-                    <input type="number" lang="en" name="price_{{ $str }}" value="@php
+                    <input type="number" lang="en" name="variant_prices[{{ rawurlencode($str) }}]" value="@php
                             if ($product->unit_price == $unit_price) {
                                 if($stock != null){
                                     echo $stock->price;
@@ -73,7 +73,7 @@
                            @endphp" min="0" step="0.01" class="form-control" required>
                 </td>
                 <td>
-                    <input type="text" name="sku_{{ $str }}" value="@php
+                    <input type="text" name="variant_skus[{{ rawurlencode($str) }}]" value="@php
                             if($stock != null) {
                                 echo $stock->sku;
                             }
@@ -83,12 +83,12 @@
                            @endphp" class="form-control">
                 </td>
                 <td>
-                    <input type="number" lang="en" name="qty_{{ $str }}" value="@php
+                    <input type="number" lang="en" name="variant_quantities[{{ rawurlencode($str) }}]" value="@php
                             if($stock != null){
                                 echo $stock->qty;
                             }
                             else{
-                                echo '10';
+                                echo '100';
                             }
                            @endphp" min="0" step="1" class="form-control" required>
                 </td>
@@ -98,7 +98,7 @@
                             <div class="input-group-text bg-soft-secondary font-weight-medium">{{ translate('Browse') }}</div>
                         </div>
                         <div class="form-control file-amount text-truncate">{{ translate('Choose File') }}</div>
-                        <input type="hidden" name="img_{{ $str }}" class="selected-files" value="@php
+                        <input type="hidden" name="variant_images[{{ rawurlencode($str) }}]" class="selected-files" value="@php
                                 if($stock != null){
                                     echo $stock->image;
                                 }

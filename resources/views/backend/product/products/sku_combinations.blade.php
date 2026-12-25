@@ -58,7 +58,7 @@
 					<input type="text" name="sku_{{ $str }}" value="" class="form-control">
 				</td>
 				<td>
-					<input type="number" lang="en" name="qty_{{ $str }}" value="10" min="0" step="1" class="form-control" required>
+					<input type="number" lang="en" name="qty_{{ $str }}" value="100" min="0" step="1" class="form-control" required>
 				</td>
 				<td>
 					<div class=" input-group " data-toggle="aizuploader" data-type="image">
