@@ -784,7 +784,7 @@ class HomeController extends Controller
         $quantity = $product_stock->qty;
         $max_limit = $product_stock->qty;
 
-        if ($quantity >= 1 && $product->min_qty <= $quantity) {
+        if ($quantity >= 1) {
             $in_stock = 1;
         } else {
             $in_stock = 0;
@@ -792,7 +792,7 @@ class HomeController extends Controller
 
         //Product Stock Visibility
         if ($product->stock_visibility_state == 'text') {
-            if ($quantity >= 1 && $product->min_qty < $quantity) {
+            if ($quantity >= 1) {
                 $quantity = translate('In Stock');
             } else {
                 $quantity = translate('Out Of Stock');

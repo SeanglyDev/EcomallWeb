@@ -1340,7 +1340,9 @@
                     foreach ($detailedProduct->stocks as $key => $stock) {
                         $qty += $stock->qty;
                     }
-                    $is_out_of_stock = $qty < $detailedProduct->min_qty;
+                    $is_out_of_stock = $detailedProduct->variant_product
+                        ? !$detailedProduct->stocks->contains(function ($stock) { return $stock->qty > 0; })
+                        : $qty < $detailedProduct->min_qty;
                 @endphp
 
                 @include('frontend.partials.product_variant_options', ['product' => $detailedProduct, 'variantOptionsClass' => 'row no-gutters mb-3', 'variantLabelClass' => 'col-sm-2 text-secondary fs-14 fw-400 mt-2', 'variantValuesClass' => 'col-sm-10'])
